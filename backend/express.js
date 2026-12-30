@@ -1,3 +1,5 @@
+require("dotenv").config({ path: require("node:path").join(__dirname, ".env"), quiet: true });
+
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
@@ -1094,3 +1096,7 @@ app.put("/api/reset-password", async (req, res) => {
 });
 
 module.exports = app;
+
+app.listen(3000, () => {
+  console.log("Server is running on port 3000");
+});
