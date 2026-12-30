@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {Resend} = require("resend");
 const User = require("./models/User");
@@ -9,20 +9,20 @@ const Product = require("./models/Products");
 const Cart = require("./models/Cart");
 const Wishlist = require("./models/Wishlist");
 const Order = require("./models/Order");
-require("dotenv").config();
+const cron = require("node-cron");
 
 const JWT_SECRET = process.env.JWT_SECRET 
-const PORT = process.env.PORT
 const MONGO_URI = process.env.MONGO_URI
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const app = express();
 app.use(cors({
   origin: ["https://nextgen-str.shop",
-  "https://www.nextgen-str.shop",
-  "https://nextgenstr.netlify.app",
-  "http://localhost:5173"],
-}));app.use(express.json());
+    "http://nextgen-str.shop",
+    "https://www.nextgen-str.shop",
+    "http://www.nextgen-str.shop",
+    "http://localhost:5173"],
+  }));app.use(express.json());
 
 // MongoDB
 mongoose.connect(MONGO_URI).then(() => {
@@ -75,6 +75,15 @@ const verifyAdmin = (req, res, next) => {
   next();
 };
 
+cron.schedule("* * * * * ", async () => {
+  try{
+    await User.deleteMany({ isVerified: false, verificationCodeExpires: { $lt: new Date() } });
+  }
+  catch(error){
+    console.error("CRON ERROR:", error);
+  }
+})
+
 // LOGIN
 app.post("/api/login", (req, res) => {
   const { email, password } = req.body;
@@ -96,7 +105,8 @@ app.post("/api/login", (req, res) => {
         id: user._id,
         username: user.username,
         email: user.email,
-        role: user.role || 'user'
+        role: user.role || 'user',
+        isVerified: user.isVerified
       };
       const token = jwt.sign(userData, JWT_SECRET, { expiresIn: "2h" });
 
@@ -128,17 +138,136 @@ app.post("/api/register", async (req, res) => {
       username,
       password: hashedPassword,
       verificationCode: code,
-      verificationCodeExpires: Date.now() + 1 * 60 * 1000,
+      verificationCodeExpires: Date.now() + 5 * 60 * 1000,
       isVerified: false,
       role: role || 'user'
     });
 
-    await resend.emails.send({
-      from: "NextGen <noreply@nextgen-str.shop>",
-      to: email,
-      subject: "NextGen - Бүртгэл баталгаажуулах код",
-      text: `Таны бүртгэл баталгаажуулах код: ${code}. Энэ код 1 минутын хугацаанд хүчинтэй.`
-    })
+   await resend.emails.send({
+  from: "NextGen <noreply@nextgen-str.shop>",
+  to: email,
+  subject: "NextGen - Нууц үг сэргээх код",
+
+  text: `Таны NextGen нууц үг сэргээх код: ${code}. Энэ код 1 минутын хугацаанд хүчинтэй.`,
+
+  html: `
+    <div style="
+      margin: 0;
+      padding: 40px 20px;
+      background-color: #f5f5f5;
+      font-family: Arial, Helvetica, sans-serif;
+    ">
+      <div style="
+        max-width: 500px;
+        margin: 0 auto;
+        background-color: #ffffff;
+        border-radius: 16px;
+        padding: 40px 32px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      ">
+
+        <!-- Logo / Brand -->
+        <h1 style="
+          margin: 0 0 8px;
+          font-size: 28px;
+          color: #111827;
+        ">
+          NextGen
+        </h1>
+
+        <p style="
+          margin: 0 0 30px;
+          color: #6b7280;
+          font-size: 14px;
+        ">
+          Gaming & Technology Store
+        </p>
+
+        <!-- Title -->
+        <h2 style="
+          margin: 0 0 12px;
+          color: #111827;
+          font-size: 22px;
+        ">
+          Бүртгэл баталгаажуулах
+        </h2>
+
+        <p style="
+          margin: 0 0 28px;
+          color: #4b5563;
+          font-size: 15px;
+          line-height: 1.6;
+        ">
+          Таны бүртгэл баталгаажуулах хүсэлт ирсэн байна.
+          Доорх кодыг ашиглан бүртгэлээ баталгаажуулна уу.
+        </p>
+
+        <!-- Verification Code -->
+        <div style="
+          background-color: #fef3c7;
+          border: 1px solid #f59e0b;
+          border-radius: 12px;
+          padding: 20px;
+          margin: 0 auto 24px;
+        ">
+          <p style="
+            margin: 0 0 8px;
+            color: #92400e;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+          ">
+            Таны код
+          </p>
+
+          <div style="
+            font-size: 36px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #111827;
+          ">
+            ${code}
+          </div>
+        </div>
+
+        <!-- Expiration -->
+        <p style="
+          margin: 0 0 24px;
+          color: #6b7280;
+          font-size: 13px;
+        ">
+          ⏱ Энэ код <strong>5 минутын</strong> хугацаанд хүчинтэй.
+        </p>
+
+        <div style="
+          height: 1px;
+          background-color: #e5e7eb;
+          margin: 24px 0;
+        "></div>
+
+        <p style="
+          margin: 0;
+          color: #9ca3af;
+          font-size: 12px;
+          line-height: 1.5;
+        ">
+          Хэрэв та энэ хүсэлтийг хийгээгүй бол
+          энэ имэйлийг үл тоомсорлож болно.
+        </p>
+
+        <p style="
+          margin: 20px 0 0;
+          color: #9ca3af;
+          font-size: 12px;
+        ">
+          © ${new Date().getFullYear()} NextGen
+        </p>
+
+      </div>
+    </div>
+  `
+});
 
     const userData = {
       id: user._id,
@@ -147,9 +276,8 @@ app.post("/api/register", async (req, res) => {
       role: user.role || 'user'
     }
 
-    const token = jwt.sign(userData, JWT_SECRET, { expiresIn: "2h" });
 
-    res.status(201).json({message: "Амжилттай бүртгэлээ. Бүртгэл баталгаажуулах код таны и-мэйлд илгээгдлээ.", token , user: userData });
+    res.status(201).json({message: "Амжилттай бүртгэлээ. Бүртгэл баталгаажуулах код таны и-мэйлд илгээгдлээ." , user: userData });
   } catch (error) {
     console.error('error:', error);
 
@@ -585,7 +713,6 @@ app.get("/api/orders", verifyToken, async (req, res) => {
     const orders = await Order.find({ userId }).populate("products.productId");
     res.status(200).json(orders);
 
-     console.log("ORDERS:", JSON.stringify(orders, null, 2));
   }
   catch (error) {
     console.error(error);
@@ -638,49 +765,92 @@ app.put("/api/admin/orders/:id", verifyToken, verifyAdmin, async (req, res) => {
 
 app.post("/api/verify-email", async (req, res) => {
   try {
-    const { userId, code } = req.body;
+    const { userId, email, code, type } = req.body;
 
-    const user = await User.findById(userId);
+   
 
-    if (!user) {
-      return res.status(404).json({
-        message: "Хэрэглэгч олдсонгүй",
+    if(type === "forgot") {
+      const user = await User.findOne({email});
+      if (!user) {
+        return res.status(404).json({
+          message: "Хэрэглэгч олдсонгүй",
+        });
+      }
+
+      if(code !== user.resetPasswordCode) {
+        return res.status(400).json({
+          message: "Баталгаажуулах код буруу байна",
+        });
+      }
+
+      if(!user.resetPasswordCode) {
+        return res.status(400).json({
+          message: "Баталгаажуулах код байхгүй байна",
+        });
+      }
+
+      if(new Date() > user.resetPasswordCodeExpires) {
+        return res.status(400).json({
+          message: "Кодын хугацаа дууссан байна",
+        });
+      }
+
+      user.resetIsVerified = true;
+      user.resetPasswordCode = null;
+      user.resetPasswordCodeExpires = null;
+
+      await user.save();
+
+      res.json({
+        message: "Email амжилттай баталгаажлаа",
       });
     }
 
-    if (user.isVerified) {
-      return res.status(400).json({
-        message: "Email аль хэдийн баталгаажсан байна",
+    if(type === "register") {
+
+      const user = await User.findById(userId);
+
+      if (!user) {
+        return res.status(404).json({
+          message: "Хэрэглэгч олдсонгүй",
+        });
+      }
+
+      if (user.isVerified) {
+        return res.status(400).json({
+          message: "Email аль хэдийн баталгаажсан байна",
+        });
+      }
+
+      if(code !== user.verificationCode) {
+        return res.status(400).json({
+          message: "Баталгаажуулах код буруу байна",
+        });
+      }
+
+      if (!user.verificationCode) {
+        return res.status(400).json({
+          message: "Баталгаажуулах код байхгүй байна",
+        });
+      }
+
+      if (new Date() > user.verificationCodeExpires) {
+        await user.deleteOne(); 
+        return res.status(400).json({
+          message: "Кодын хугацаа дууссан байна",
+        });
+      }
+          
+      user.isVerified = true;
+      user.verificationCode = null;
+      user.verificationCodeExpires = null;
+
+      await user.save();
+
+      res.json({
+        message: "Email амжилттай баталгаажлаа",
       });
     }
-
-    if (!user.verificationCode) {
-      return res.status(400).json({
-        message: "Баталгаажуулах код байхгүй байна",
-      });
-    }
-
-    if (new Date() > user.verificationCodeExpires) {
-      return res.status(400).json({
-        message: "Кодын хугацаа дууссан байна",
-      });
-    }
-
-    if (user.verificationCode !== code) {
-      return res.status(400).json({
-        message: "Баталгаажуулах код буруу байна",
-      });
-    }
-
-    user.isVerified = true;
-    user.verificationCode = null;
-    user.verificationCodeExpires = null;
-
-    await user.save();
-
-    res.json({
-      message: "Email амжилттай баталгаажлаа",
-    });
 
   } catch (error) {
     console.error(error);
@@ -691,10 +861,236 @@ app.post("/api/verify-email", async (req, res) => {
   }
 });
 
+app.put("/api/resend-code", async (req, res) => {
+  try{
+    const { userId, email, type } = req.body;
+
+    const user = await User.findOne(userId || email ? { email } : null);
+
+    if(!user){
+      return res.status(404).json({ message: "Хэрэглэгч олдсонгүй" });
+    }
+
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+    if(type === "forgot") {
+      user.resetPasswordCode = code;
+      user.resetPasswordCodeExpires = Date.now() + 5 * 60 * 1000;
+      await user.save();
+
+    }
+
+    if(type === "register") {
+      user.verificationCode = code;
+      user.verificationCodeExpires = Date.now() + 5 * 60 * 1000;
+      await user.save();
+
+    }
+
+
+   await resend.emails.send({
+      from: "NextGen <noreply@nextgen-str.shop>",
+      to: email,
+      subject: "NextGen - Бүртгэл баталгаажуулах код",
+      text: `Таны бүртгэл баталгаажуулах код: ${code}. Энэ код 1 минутын хугацаанд хүчинтэй.`,
+      html: `<p>Таны бүртгэл баталгаажуулах код: <strong>${code}</strong>. Энэ код 1 минутын хугацаанд хүчинтэй.</p>`
+    })
+  }
+  catch(error){
+    return res.status(500).json({ message: "Код дахин илгээхэд алдаа гарлаа" });
+  }
+})
+
 app.get("/test", (req, res) => {
   res.send("Express is working!");
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+app.put("/api/forgot-password", async (req, res) => {
+  const { email } = req.body;
+
+  try{
+    const user = await User.findOne({ email });
+
+    if(!user){
+      return res.status(404).json({ message: "Хэрэглэгч олдсонгүй" });
+    }
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+    user.resetPasswordCode = code;
+    user.resetPasswordCodeExpires = Date.now() + 5 * 60 * 1000;
+    user.resetIsVerified = false;
+
+ await resend.emails.send({
+  from: "NextGen <noreply@nextgen-str.shop>",
+  to: email,
+  subject: "NextGen - Нууц үг сэргээх код",
+
+  text: `Таны NextGen нууц үг сэргээх код: ${code}. Энэ код 5 минутын хугацаанд хүчинтэй.`,
+
+  html: `
+    <div style="
+      margin: 0;
+      padding: 40px 20px;
+      background-color: #f5f5f5;
+      font-family: Arial, Helvetica, sans-serif;
+    ">
+      <div style="
+        max-width: 500px;
+        margin: 0 auto;
+        background-color: #ffffff;
+        border-radius: 16px;
+        padding: 40px 32px;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      ">
+
+        <!-- Logo / Brand -->
+        <h1 style="
+          margin: 0 0 8px;
+          font-size: 28px;
+          color: #111827;
+        ">
+          NextGen
+        </h1>
+
+        <p style="
+          margin: 0 0 30px;
+          color: #6b7280;
+          font-size: 14px;
+        ">
+          Gaming & Technology Store
+        </p>
+
+        <!-- Title -->
+        <h2 style="
+          margin: 0 0 12px;
+          color: #111827;
+          font-size: 22px;
+        ">
+          Нууц үг сэргээх
+        </h2>
+
+        <p style="
+          margin: 0 0 28px;
+          color: #4b5563;
+          font-size: 15px;
+          line-height: 1.6;
+        ">
+          Таны нууц үгийг сэргээх хүсэлт ирсэн байна.
+          Доорх кодыг ашиглан нууц үгээ сэргээнэ үү.
+        </p>
+
+        <!-- Verification Code -->
+        <div style="
+          background-color: #fef3c7;
+          border: 1px solid #f59e0b;
+          border-radius: 12px;
+          padding: 20px;
+          margin: 0 auto 24px;
+        ">
+          <p style="
+            margin: 0 0 8px;
+            color: #92400e;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+          ">
+            Таны код
+          </p>
+
+          <div style="
+            font-size: 36px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #111827;
+          ">
+            ${code}
+          </div>
+        </div>
+
+        <!-- Expiration -->
+        <p style="
+          margin: 0 0 24px;
+          color: #6b7280;
+          font-size: 13px;
+        ">
+          ⏱ Энэ код <strong>5 минутын</strong> хугацаанд хүчинтэй.
+        </p>
+
+        <div style="
+          height: 1px;
+          background-color: #e5e7eb;
+          margin: 24px 0;
+        "></div>
+
+        <p style="
+          margin: 0;
+          color: #9ca3af;
+          font-size: 12px;
+          line-height: 1.5;
+        ">
+          Хэрэв та энэ хүсэлтийг хийгээгүй бол
+          энэ имэйлийг үл тоомсорлож болно.
+        </p>
+
+        <p style="
+          margin: 20px 0 0;
+          color: #9ca3af;
+          font-size: 12px;
+        ">
+          © ${new Date().getFullYear()} NextGen
+        </p>
+
+      </div>
+    </div>
+  `
 });
+    await user.save();
+    return res.status(200).json({ message: "Нууц үг сэргээх код амжилттай илгээгдлээ" });
+  }
+  catch(error){
+    console.error(error);
+    return res.status(500).json({ message: "Нууц үг сэргээх код илгээхэд алдаа гарлаа" });
+  }
+})
+
+app.put("/api/reset-password", async (req, res) => {
+    const { email, newPassword } = req.body;
+
+    try {
+        if (!email || !newPassword) {
+            return res.status(400).json({
+                message: "Email болон шинэ нууц үг шаардлагатай"
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        const user = await User.findOneAndUpdate(
+            { email },
+            { password: hashedPassword },
+            { new: true }
+        );
+
+        if (!user) {
+            return res.status(404).json({
+                message: "Хэрэглэгч олдсонгүй"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Нууц үг амжилттай солигдлоо"
+        });
+
+    } catch (error) {
+        console.error("Reset password error:", error);
+
+        return res.status(500).json({
+            message: "Нууц үг солих явцад алдаа гарлаа"
+        });
+    }
+});
+
+module.exports = app;

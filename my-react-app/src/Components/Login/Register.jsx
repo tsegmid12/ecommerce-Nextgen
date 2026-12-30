@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
 
 import eye from "../../assets/eye.png";
 
@@ -47,31 +46,19 @@ const Register = () => {
         role: "user",
       });
 
-      const { token, user } = response.data;
-
-      // JWT decode
-      const decoded = jwtDecode(token);
-
-      // Token болон user хадгалах
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-
-      localStorage.setItem("username", decoded.username);
-      localStorage.setItem("email", decoded.email);
-      localStorage.setItem("role", decoded.role);
-
       // Email verification page
       navigate("/verify-email", {
         state: {
-          userId: user.id || user._id,
-          email: user.email || email,
+          user: response.data.user.id,
+          email: response.data.user.email || email,
+          type: "register",
         },
       });
 
     } catch (error) {
       console.error(
         "Register error:",
-        error.response?.data || error.message
+        error.message || error.response?.data?.message
       );
 
       alert(
@@ -84,7 +71,7 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f7f7f7] px-4 py-20">
+    <div className="min-h-screen flex items-center justify-center bg-[#f7f7f7] px-4 py-40 lg:py-30 md:py-50 sm:py-46">
 
       <form
         onSubmit={handleSubmit}
@@ -173,6 +160,7 @@ const Register = () => {
             <input
               type={showPassword ? "text" : "password"}
               value={password}
+              autoComplete="new-password"
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Нууц үг"
               required
@@ -219,6 +207,7 @@ const Register = () => {
             <input
               type={checkShowPassword ? "text" : "password"}
               value={checkPassword}
+              autoComplete="new-password"
               onChange={(e) => setCheckPassword(e.target.value)}
               placeholder="Нууц үгээ дахин оруулна уу"
               required

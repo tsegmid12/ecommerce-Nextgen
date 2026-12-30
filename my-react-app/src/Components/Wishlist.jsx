@@ -25,9 +25,6 @@ const Wishlist = () => {
             },
           }
         );
-
-        console.log("WISHLIST:", response.data);
-
         // Wishlist document-оос product-ийг салгаж авах
         const products = response.data
           .map((item) => item.productId)

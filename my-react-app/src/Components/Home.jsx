@@ -20,11 +20,11 @@ const Home = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f7] pb-20 sm:pb-30">
+    <div className="min-h-screen bg-[#f7f7f7] pb-20">
       <main className="pt-24 sm:pt-28 md:pt-32 lg:pt-40">
 
         {/* ================= BANNER ================= */}
-        <section className="relative mx-auto mt-20 w-[94%] overflow-hidden rounded-xl shadow-sm sm:mt-6 sm:rounded-2xl md:mt-8 lg:w-[95%]">
+        <section className="relative mx-auto mt-20 w-[94%] overflow-hidden rounded-xl shadow-sm sm:mt-14 sm:rounded-2xl md:mt-16 lg:w-[95%]">
 
           <div
             className="flex transition-transform duration-1000 ease-in-out"

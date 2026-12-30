@@ -25,6 +25,8 @@ import AdminProducts from "./Components/admin/AdminProducts";
 import AdminOrder from "./Components/admin/Order";
 import OrderDetail from "./Components/admin/OrderDetail";
 import VerifyEmail from "./Components/Login/VerifyEmail";
+import ForgotPassword from "./Components/Login/ForgotPassword";
+import ChangePassword from "./Components/Login/ChangePassword";
 import {useEffect} from "react";
 import {jwtDecode} from "jwt-decode";
 
@@ -83,6 +85,8 @@ const App = () => {
         <Route path="/admin/orders" element={<AdminRoute><AdminOrder/></AdminRoute>} />
         <Route path="/admin/orders/:id" element={<AdminRoute><OrderDetail/></AdminRoute>} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/change-password" element={<ChangePassword />} />
 
         <Route path="/shop/mouse" element={<Mouse />} />
         <Route path="/shop/keyboard" element={<Keyboard />} />

@@ -13,6 +13,7 @@ const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const[showPassword, setShowPassword] = useState(false);
+    const [message, setMessage] = useState('');
     const navigate = useNavigate();
 
     const handleSubmit = (e) => {
@@ -21,26 +22,29 @@ const Login = () => {
           email: email,
           password: password, 
       }).then((response) => {
-        
+        const user = jwtDecode(response.data.token);
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(jwtDecode(response.data.token)));
-        localStorage.setItem('username', jwtDecode(response.data.token).username);
-        localStorage.setItem('email', jwtDecode(response.data.token).email);
-        localStorage.setItem('role', jwtDecode(response.data.token).role);
-        if (jwtDecode(response.data.token).role === 'admin') {
+        localStorage.setItem('username', user.username);
+        localStorage.setItem('email', user.email);
+        localStorage.setItem('role', user.role);
+        if (user.role === 'admin') {
           navigate('/admin');
           window.location.reload();
-        } else {
+        } else if (user.role === 'user' && user.isVerified === true) {
           navigate('/');
           window.location.reload();
         }
+        else if (user.role === 'user' && user.isVerified === false) {
+          setMessage("Та бүртгэлээ баталгаажуулаагүй байна. И-мэйлээ шалгана уу.");
+        }
       }).catch((error) => {
         console.error("Login error:", error.response?.data || error.message);
-        alert(error.response?.data?.message || "Нэвтрэхэд алдаа гарлаа");
+        setMessage(error.response?.data?.message || "Нэвтрэхэд алдаа гарлаа");
       })
     };
   return (
-   <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-blue-50 via-white to-blue-100 px-4 py-40">
+    <div className="min-h-screen flex items-center justify-center bg-[#f7f7f7] px-4 py-40 lg:py-30 md:py-50 sm:py-46">
   <form
       onSubmit={handleSubmit}
     className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 sm:p-10 flex flex-col gap-5"
@@ -95,6 +99,18 @@ const Login = () => {
         {showPassword ? <img src={eyeCrossed} alt="Hide password" className='h-4 fill-current' /> : <img src={eye} alt="Show password" className='h-4' />}
       </button>
     </div>
+
+    <p>
+      {message && (
+        <span className="text-sm text-red-500">
+          {message}
+        </span>
+      )}
+    </p>
+
+    <p className='flex justify-end text-sm font-semibold text-blue-500 cursor-pointer hover:text-blue-600 ' onClick={() => navigate("/forgot-password")}>
+      Нууц үг мартсан
+    </p>
 
     {/* Login */}
     <button

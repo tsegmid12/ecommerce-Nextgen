@@ -27,7 +27,6 @@ useEffect(() => {
         }
       })
       setProducts(response.data.products)
-      console.log("Cart products:", response.data.products)
       setUserInfo(response.data.user)
     }
     catch(error){

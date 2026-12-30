@@ -30,9 +30,6 @@ const MyOrder = ({ active }) => {
             },
           }
         );
-
-        console.log("Orders:", response.data);
-
         setOrders(response.data);
       } catch (error) {
         console.error("Error fetching orders:", error);

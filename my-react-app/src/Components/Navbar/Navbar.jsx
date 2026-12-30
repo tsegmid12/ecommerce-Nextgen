@@ -133,9 +133,7 @@ const Navbar = () => {
                 <Link
                   to="/home"
                   onClick={() => setActive(0)}
-                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 ${
-                    active === 0 ? "text-blue-600" : ""
-                  }`}
+                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 `}
                 >
                   Нүүр
                 </Link>
@@ -145,9 +143,7 @@ const Navbar = () => {
                 <Link
                   to="/shop"
                   onClick={() => setActive(1)}
-                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 ${
-                    active === 1 ? "text-blue-600" : ""
-                  }`}
+                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600`}
                 >
                   Дэлгүүр
                 </Link>
@@ -157,9 +153,7 @@ const Navbar = () => {
                 <Link
                   to="/wishlist"
                   onClick={() => setActive(2)}
-                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 ${
-                    active === 2 ? "text-blue-600" : ""
-                  }`}
+                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 `}
                 >
                   Хүслийн жагсаалт
                 </Link>
@@ -169,9 +163,7 @@ const Navbar = () => {
                 <Link
                   to="/cart"
                   onClick={() => setActive(3)}
-                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 ${
-                    active === 3 ? "text-blue-600" : ""
-                  }`}
+                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 `}
                 >
                   Сагс
                 </Link>
@@ -181,9 +173,7 @@ const Navbar = () => {
                 <Link
                   to="/myAccount"
                   onClick={() => setActive(4)}
-                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 ${
-                    active === 4 ? "text-blue-600" : ""
-                  }`}
+                  className={`rounded-xl px-3 py-2 transition-all duration-200 hover:bg-blue-100 hover:text-blue-600 `}
                 >
                   Миний мэдээлэл
                 </Link>
@@ -281,7 +271,7 @@ const Navbar = () => {
 
         <div className="border-t border-gray-100 pb-3 pt-2 lg:hidden">
           <nav className="overflow-x-auto">
-            <ul className="flex min-w-max items-center justify-center gap-6 text-xs font-semibold text-gray-600 sm:gap-4 sm:text-sm">
+            <ul className="flex min-w-max items-center justify-between text-xs font-semibold text-gray-600 sm:gap-4 sm:text-sm sm:mx-10">
  
               <li>
                 <Link
